@@ -3554,25 +3554,33 @@
       }
       const tid = getTiendaActivaId();
       const d = res.data || res;
-      if (Array.isArray(d.rutas) && d.rutas.length) localStorage.setItem(storeKey(tid, "rutas"), JSON.stringify(d.rutas));
-      if (Array.isArray(d.clientes) && d.clientes.length) {
-        localStorage.setItem(storeKey(tid, "clientes"), JSON.stringify(d.clientes));
+
+      const rutasArr = Array.isArray(d.rutas) ? d.rutas : (Array.isArray(d.Rutas) ? d.Rutas : []);
+      const clientesArr = Array.isArray(d.clientes) ? d.clientes : (Array.isArray(d.Clientes) ? d.Clientes : []);
+      const productosArr = Array.isArray(d.productos) ? d.productos : (Array.isArray(d.Productos) ? d.Productos : []);
+      const notasArr = Array.isArray(d.notas) ? d.notas : (Array.isArray(d.Notas) ? d.Notas : []);
+      const cajaArr = Array.isArray(d.movimientos_caja) ? d.movimientos_caja : (Array.isArray(d.Movimientos_Caja) ? d.Movimientos_Caja : []);
+      const usuariosArr = Array.isArray(d.usuarios) ? d.usuarios : (Array.isArray(d.Usuarios) ? d.Usuarios : []);
+
+      if (rutasArr.length) localStorage.setItem(storeKey(tid, "rutas"), JSON.stringify(rutasArr));
+      if (clientesArr.length) {
+        localStorage.setItem(storeKey(tid, "clientes"), JSON.stringify(clientesArr));
         asegurarQRGuardadoClientes();
         marcarClientesPendientesSync(false);
       }
-      if (Array.isArray(d.productos) && d.productos.length) {
-        localStorage.setItem(storeKey(tid, "productos"), JSON.stringify(d.productos));
+      if (productosArr.length) {
+        localStorage.setItem(storeKey(tid, "productos"), JSON.stringify(productosArr));
         marcarProductosPendientesSync(false);
       }
-      if (Array.isArray(d.notas)) {
-        localStorage.setItem(storeKey(tid, "notas"), JSON.stringify(d.notas));
+      if (Array.isArray(notasArr)) {
+        localStorage.setItem(storeKey(tid, "notas"), JSON.stringify(notasArr));
         marcarNotasPendientesSync(false);
       }
-      if (Array.isArray(d.movimientos_caja)) {
-        localStorage.setItem(storeKey(tid, "movimientos_caja"), JSON.stringify(d.movimientos_caja));
+      if (Array.isArray(cajaArr)) {
+        localStorage.setItem(storeKey(tid, "movimientos_caja"), JSON.stringify(cajaArr));
         marcarCajaPendienteSync(false);
       }
-      if (Array.isArray(d.usuarios) && d.usuarios.length) localStorage.setItem(storeKey(tid, "usuarios"), JSON.stringify(d.usuarios));
+      if (usuariosArr.length) localStorage.setItem(storeKey(tid, "usuarios"), JSON.stringify(usuariosArr));
       if (d.negocio && typeof d.negocio === "object") localStorage.setItem(storeKey(tid, "negocio"), JSON.stringify({ ...getNegocio(), ...d.negocio }));
       if (d.config && typeof d.config === "object") localStorage.setItem(storeKey(tid, "config"), JSON.stringify({ ...getConfig(), ...d.config }));
 
@@ -3808,7 +3816,18 @@
       document.getElementById("cli-buscar").addEventListener("input", renderTablaClientes);
       document.getElementById("btn-limpiar-buscar-cli").addEventListener("click", () => { document.getElementById("cli-buscar").value = ""; renderTablaClientes(); });
       document.getElementById("btn-nuevo-cliente").addEventListener("click", resetFormularioCliente);
-      document.getElementById("btn-sync-clientes").addEventListener("click", async () => { marcarClientesPendientesSync(true); await autoSincronizarClientesSiCorresponde(false); });
+      document.getElementById("btn-sync-clientes").addEventListener("click", async () => {
+        const totalLocal = getClientes().length;
+        const okConfirm = confirm(
+          `ATENCIÓN — SINCRONIZAR CLIENTES A LA NUBE:\n\n` +
+          `Este proceso enviará los ${totalLocal} cliente(s) que tienes actualmente en este dispositivo hacia Google Sheets y puede modificar o reemplazar la información de la hoja 'Clientes' en la nube.\n\n` +
+          `Si este dispositivo aún no ha descargado los datos de la nube, haz clic en Cancelar y usa primero \"Descargar Todo\" en SuperAdmin.\n\n` +
+          `¿Deseas continuar y subir los clientes ahora?`
+        );
+        if (!okConfirm) return;
+        marcarClientesPendientesSync(true);
+        await autoSincronizarClientesSiCorresponde(false);
+      });
       document.getElementById("btn-descargar-plantilla-cli").addEventListener("click", () => {
         const csv = [
           "Nombre_Comercial,Contacto,Telefono,Direccion,ID_Ruta,Es_Mayorista,Descuento_Pct,Limite_Credito,Saldo_Pendiente,Estatus",
@@ -3921,7 +3940,18 @@
       document.getElementById("prd-buscar").addEventListener("input", renderTablaProductosCRUD);
       document.getElementById("btn-limpiar-buscar-prd").addEventListener("click", () => { document.getElementById("prd-buscar").value = ""; renderTablaProductosCRUD(); });
       document.getElementById("btn-nuevo-producto").addEventListener("click", resetFormularioProducto);
-      document.getElementById("btn-sync-productos").addEventListener("click", async () => { marcarProductosPendientesSync(true); await autoSincronizarProductosSiCorresponde(false); });
+      document.getElementById("btn-sync-productos").addEventListener("click", async () => {
+        const totalLocal = getProductos().length;
+        const okConfirm = confirm(
+          `ATENCIÓN — SINCRONIZAR PRODUCTOS A LA NUBE:\n\n` +
+          `Este proceso enviará los ${totalLocal} producto(s) y existencias que tienes actualmente en este dispositivo hacia Google Sheets y puede modificar o reemplazar la información de la hoja 'Productos' en la nube.\n\n` +
+          `Si este dispositivo aún no ha descargado los datos de la nube, haz clic en Cancelar y usa primero \"Descargar Todo\" en SuperAdmin.\n\n` +
+          `¿Deseas continuar y subir los productos ahora?`
+        );
+        if (!okConfirm) return;
+        marcarProductosPendientesSync(true);
+        await autoSincronizarProductosSiCorresponde(false);
+      });
       document.getElementById("btn-descargar-plantilla-prd").addEventListener("click", () => {
         const csv = [
           "Codigo_SKU,Nombre_Producto,Unidad,Precio_Compra,Precio_Venta,Stock_Actual,Stock_Minimo,Categoria,Activo",
@@ -4128,6 +4158,13 @@
       });
 
       document.getElementById("btn-sa-init-sheet").addEventListener("click", async () => {
+        const okConfirm = confirm(
+          `ADVERTENCIA — INICIALIZAR HOJAS EN GOOGLE SHEETS:\n\n` +
+          `Si ya tienes una base de datos en la nube, este proceso puede editar, modificar encabezados o afectar información que ya tengas allá.\n\n` +
+          `Usa esta opción solo al configurar por primera vez una hoja nueva o cuando estés seguro de lo que hará.\n\n` +
+          `¿Deseas continuar con \"Inicializar Hojas\"?`
+        );
+        if (!okConfirm) return;
         mostrarMensajeSA("Inicializando pestañas en Google Sheets...");
         const res = await llamarAppsScript("init_sheets", construirPaqueteCompletoStore());
         if (res?.ok) mostrarMensajeSA(res.mensaje || "Hojas inicializadas en Google Sheets.");
